@@ -59,15 +59,6 @@
             margin-bottom: 16px;
         }
 
-        .row {
-            display: flex;
-            gap: 12px;
-        }
-
-        .col {
-            flex: 1;
-        }
-
         label {
             display: block;
             font-size: 0.75rem;
@@ -142,7 +133,7 @@
 
     <div class="card">
         <h1>Lembrete de Reunião</h1>
-        <p class="subtitle">Dispare a mensagem de confirmação 24h antes para o candidato pelo WhatsApp.</p>
+        <p class="subtitle">Dispare a nova mensagem de confirmação formatada para o candidato.</p>
         
         <div class="form-group">
             <label for="whatsapp">WhatsApp do Contato</label>
@@ -158,9 +149,9 @@
             <label>Prévia da Mensagem</label>
             <textarea id="previa" readonly>Oieee! Só me confirma aqui rapidinho...
 
-Tudo certo pra nossa reuniao [data e hora] ?
+Tudo certo pra nossa reunião no dia *[data, dia da semana e hora]* ?
 
-Manda um OK
+É só mandar um *OK*
 
 Bjo 💋</textarea>
         </div>
@@ -171,25 +162,36 @@ Bjo 💋</textarea>
     </div>
 
     <script>
-        // Função para formatar a data que vem do calendário HTML para o estilo brasileiro
-        function formatarDataHora(dataString) {
-            if (!dataString) return "[data e hora]";
+        // Função avançada para gerar o formato: 15/06 (segunda-feira) às 14:00
+        function formatarDataCompleta(dataString) {
+            if (!dataString) return "*[data, dia da semana e hora]*";
             
-            const dataObjeto = new Date(dataString);
+            // Substitui o caractere 'T' por espaço para evitar problemas de fuso horário local
+            const partes = dataString.split('T');
+            const dataPartes = partes[0].split('-');
+            const horaPartes = partes[1].split(':');
             
-            // Força a formatação PT-BR (DD/MM às HH:MM)
+            // Cria a data de forma manual para respeitar exatamente o que foi digitado na tela
+            const dataObjeto = new Date(dataPartes[0], dataPartes[1] - 1, dataPartes[2], horaPartes[0], horaPartes[1]);
+            
+            // Pega o dia e mês (Ex: 15/06)
             const diaMes = dataObjeto.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+            
+            // Pega o dia da semana por extenso (Ex: segunda-feira)
+            const diaSemana = dataObjeto.toLocaleDateString('pt-BR', { weekday: 'long' });
+            
+            // Pega as horas e minutos (Ex: 14:00)
             const horaMinuto = dataObjeto.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
             
-            return `${diaMes} às ${horaMinuto}`;
+            // Retorna o bloco envelopado por asteriscos para o WhatsApp aplicar o negrito
+            return `*${diaMes} (${diaSemana}) às ${horaMinuto}*`;
         }
 
-        // Função que atualiza a visualização do texto conforme você mexe nos campos
         function gerarMensagemFinal() {
             const dataHoraRaw = document.getElementById('datahora').value;
-            const dataHoraFormatada = formatarDataHora(dataHoraRaw);
+            const blocoDataHora = formatarDataCompleta(dataHoraRaw);
             
-            return `Oieee! Só me confirma aqui rapidinho...\n\nTudo certo pra nossa reuniao ${dataHoraFormatada} ?\n\nManda um OK\n\nBjo 💋`;
+            return `Oieee! Só me confirma aqui rapidinho...\n\nTudo certo pra nossa reunião no dia ${blocoDataHora} ?\n\nÉ só mandar um *OK*\n\nBjo 💋`;
         }
 
         function atualizarPrevia() {
@@ -205,7 +207,6 @@ Bjo 💋</textarea>
                 return;
             }
 
-            // Limpa o número de telefone
             var numLimpo = inputNum.replace(/\D/g, '');
 
             if (!numLimpo) {
@@ -213,18 +214,14 @@ Bjo 💋</textarea>
                 return;
             }
 
-            // Auto-completa o código do país (55) se necessário
             if (numLimpo.length === 10 || numLimpo.length === 11) {
                 numLimpo = '55' + numLimpo;
             }
 
             const mensagemPronta = gerarMensagemFinal();
             const mensagemCodificada = encodeURIComponent(mensagemPronta);
-
-            // Monta o link final da API do navegador
             const linkFinal = "https://api.whatsapp.com/send?phone=" + numLimpo + "&text=" + mensagemCodificada;
 
-            // Abre o WhatsApp pronto para o envio
             window.open(linkFinal, '_blank');
         }
     </script>
